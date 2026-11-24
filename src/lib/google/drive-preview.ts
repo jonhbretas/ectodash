@@ -19,6 +19,16 @@ export async function fetchDrivePreview(fileId: string): Promise<Response> {
   const file = await metadata.json() as { mimeType?: string; size?: string; thumbnailLink?: string; trashed?: boolean };
   if (file.trashed) throw new Error("Arquivo removido.");
 
+  // Serve PDFs pelo nosso endpoint autenticado: o preview embutido do Drive
+  // pode ficar em branco para arquivos compartilhados por link.
+  if (file.mimeType === "application/pdf") {
+    const response = await fetch(`${endpoint}?alt=media&supportsAllDrives=true`, {
+      headers, cache: "no-store", signal: AbortSignal.timeout(20_000),
+    });
+    if (response.ok && (response.headers.get("content-type") ?? "").includes("pdf")) return response;
+    await response.body?.cancel();
+  }
+
   if (file.thumbnailLink) {
     try {
       const thumbnail = new URL(file.thumbnailLink);

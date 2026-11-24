@@ -9,7 +9,7 @@ describe("anexo no cartão da pauta", () => {
   it("carrega a imagem pela rota do sistema e mostra o nome fora da imagem", () => {
     const { container } = render(<AnexoPreview pautaId={12} driveId="drive-file" url="https://drive.google.com/file/d/drive-file/view" nome="Material.png" />);
     const image = container.querySelector("img")!;
-    expect(image.getAttribute("src")).toBe("/api/pautas/12/anexo/preview?v=drive-file");
+    expect(image.getAttribute("src")).toBe("/api/pautas/12/anexo/preview?file=0&v=drive-file");
     expect(screen.getByText("Carregando prévia…")).toBeTruthy();
     fireEvent.load(image);
     expect(screen.queryByText("Carregando prévia…")).toBeNull();

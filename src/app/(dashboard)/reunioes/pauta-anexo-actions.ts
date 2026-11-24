@@ -39,6 +39,7 @@ type PautaAutorizada = {
   reuniao_selecionada_id: number | null;
   stand_by: boolean;
   anexo_drive_id: string | null;
+  anexos: { driveId: string; url: string; nome: string }[] | null;
 };
 type FolderRef = { id: string; url: string };
 
@@ -67,7 +68,7 @@ async function carregarPautaAutorizada(
 
   const { data: pauta } = await supabase
     .from("pautas")
-    .select("id, criado_por, reuniao_selecionada_id, stand_by, anexo_drive_id")
+    .select("id, criado_por, reuniao_selecionada_id, stand_by, anexo_drive_id, anexos")
     .eq("id", id)
     .maybeSingle();
   if (!pauta) return { ok: false, message: "Pauta não encontrada." };
@@ -91,6 +92,7 @@ async function carregarPautaAutorizada(
       reuniao_selecionada_id: (pauta.reuniao_selecionada_id as number | null) ?? null,
       stand_by: Boolean(pauta.stand_by),
       anexo_drive_id: (pauta.anexo_drive_id as string | null) ?? null,
+      anexos: (pauta.anexos as PautaAutorizada["anexos"]) ?? [],
     },
   };
 }
@@ -141,15 +143,14 @@ async function vincularAnexo(
 
   await setLinkSharing(fileId, "reader");
 
-  if (pauta.anexo_drive_id && pauta.anexo_drive_id !== fileId) {
-    await trashDriveFile(pauta.anexo_drive_id).catch(() => undefined);
-  }
-
   const url = detalhes.webViewLink || `https://drive.google.com/file/d/${fileId}/view`;
   const supabase = await createClient();
+  const lista = pauta.anexos?.length ? pauta.anexos : (pauta.anexo_drive_id ? [{ driveId: pauta.anexo_drive_id, url: `https://drive.google.com/file/d/${pauta.anexo_drive_id}/view`, nome: "Anexo" }] : []);
+  const listaAtualizada = [...lista.filter((item) => item.driveId !== fileId), { driveId: fileId, url, nome: nomeOriginal.trim().slice(0, 200) }];
   const { error } = await supabase
     .from("pautas")
     .update({
+      anexos: listaAtualizada,
       anexo_drive_id: fileId,
       anexo_url: url,
       anexo_nome: nomeOriginal.trim().slice(0, 200),
@@ -278,7 +279,7 @@ export async function removerAnexo(pautaId: number): Promise<{ ok: boolean; mess
     const supabase = await createClient();
     const { error } = await supabase
       .from("pautas")
-      .update({ anexo_drive_id: null, anexo_url: null, anexo_nome: null })
+      .update({ anexos: [], anexo_drive_id: null, anexo_url: null, anexo_nome: null })
       .eq("id", auth.pauta.id);
     if (error) {
       console.error("removerAnexo: update failed", error);

@@ -41,6 +41,7 @@ export type PautaRow = {
   criadoPor: string;
   autor: string;
   createdAt: string;
+  anexos: { driveId: string; url: string; nome: string }[];
   prioridade: PautaPrioridade;
   tipo: PautaTipo;
   anexoDriveId: string | null;
@@ -56,7 +57,7 @@ export type PautaRow = {
 /** Colunas de pautas lidas pela área de reuniões. ATENÇÃO: pautas tem 2 FKs
  * para profiles — todo embed usa o hint explícito (PGRST201 se ambíguo). */
 export const PAUTAS_SELECT =
-  "id, titulo, contexto, status, origem, stand_by, ata_id, ata_discutida_id, data_solicitada, horario_solicitado, reuniao_selecionada_id, criado_por, created_at, updated_at, prioridade, tipo, anexo_drive_id, anexo_url, anexo_nome, quorum_minimo, votacao_status, votacao_encerrada_em, profiles!pautas_criado_por_fkey(full_name, email), encerrador:profiles!pautas_votacao_encerrada_por_fkey(full_name, email)";
+  "id, titulo, contexto, status, origem, stand_by, ata_id, ata_discutida_id, data_solicitada, horario_solicitado, reuniao_selecionada_id, criado_por, created_at, updated_at, prioridade, tipo, anexo_drive_id, anexo_url, anexo_nome, anexos, quorum_minimo, votacao_status, votacao_encerrada_em, profiles!pautas_criado_por_fkey(full_name, email), encerrador:profiles!pautas_votacao_encerrada_por_fkey(full_name, email)";
 
 export const PAUTA_VOTOS_SELECT =
   "pauta_id, user_id, voto, comentario, updated_at, profiles!pauta_votos_user_id_fkey(full_name, email)";
@@ -84,6 +85,7 @@ type PautaDbRow = {
   anexo_drive_id: string | null;
   anexo_url: string | null;
   anexo_nome: string | null;
+  anexos?: { driveId: string; url: string; nome: string }[] | null;
   quorum_minimo: number;
   votacao_status: VotacaoStatus | null;
   votacao_encerrada_em: string | null;
@@ -148,6 +150,7 @@ export function mapearPautas(
       criadoPor: row.criado_por,
       autor: displayName({ full_name: perfil?.full_name ?? null, email: perfil?.email ?? null }),
       createdAt: row.created_at,
+      anexos: row.anexos?.length ? row.anexos : (row.anexo_drive_id && row.anexo_url ? [{ driveId: row.anexo_drive_id, url: row.anexo_url, nome: row.anexo_nome ?? "Anexo" }] : []),
       prioridade: row.prioridade,
       tipo: row.tipo,
       anexoDriveId: row.anexo_drive_id,

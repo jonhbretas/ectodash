@@ -34,9 +34,8 @@ function Drawer({
           {pauta.votacaoStatus && pauta.votacaoStatus !== "aberta" && <ResultadoVotacaoBadge status={pauta.votacaoStatus} />}
         </div>
         {pauta.contexto && <p className="whitespace-pre-wrap text-base text-zinc-700">{pauta.contexto}</p>}
-        {pauta.anexoUrl && (
-          <AnexoPreview pautaId={pauta.id} driveId={pauta.anexoDriveId} url={pauta.anexoUrl} nome={pauta.anexoNome} />
-        )}
+        <p className="text-sm text-zinc-500">Cadastrada em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(pauta.createdAt))}</p>
+        {pauta.anexos.map((anexo, indice) => <AnexoPreview key={anexo.driveId} pautaId={pauta.id} driveId={anexo.driveId} url={anexo.url} nome={anexo.nome} indice={indice} />)}
         {pauta.tipo === "deliberativa" && pauta.votacaoStatus && (
           <VotacaoPainel
             pautaId={pauta.id}
@@ -116,7 +115,7 @@ export default function PautasTab({ pautas, meuUserId, isCoordenador }: Props) {
                     <PrioridadeBadge prioridade={p.prioridade} compact />
                     <TipoBadge tipo={p.tipo} />
                     {p.votacaoStatus && <ResultadoVotacaoBadge status={p.votacaoStatus} />}
-                    {p.anexoUrl && <Paperclip size={16} aria-label="Tem anexo" className="text-zinc-600" />}
+                    {p.anexos.length > 0 && <Paperclip size={16} aria-label="Tem anexo" className="text-zinc-600" />}
                   </div>
                 </td>
                 <td className="px-4 py-3 text-zinc-600">{p.autor}</td>

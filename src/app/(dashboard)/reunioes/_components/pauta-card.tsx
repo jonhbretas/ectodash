@@ -55,7 +55,7 @@ export default function PautaCard({
             </span>
             <div className="min-w-0 flex-1">
               <h3 className="break-words text-lg font-semibold leading-snug text-zinc-900 sm:text-xl">{pauta.titulo}</h3>
-              <p className="mt-0.5 text-base text-zinc-600">por {pauta.autor}</p>
+              <p className="mt-0.5 text-base text-zinc-600">por {pauta.autor} · Cadastrada em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(pauta.createdAt))}</p>
             </div>
           </div>
 
@@ -71,9 +71,9 @@ export default function PautaCard({
             </p>
           )}
 
-          {pauta.anexoUrl && (
-            <AnexoPreview pautaId={pauta.id} driveId={pauta.anexoDriveId} url={pauta.anexoUrl} nome={pauta.anexoNome} />
-          )}
+          {pauta.anexos.map((anexo, indice) => (
+            <AnexoPreview key={anexo.driveId} pautaId={pauta.id} driveId={anexo.driveId} url={anexo.url} nome={anexo.nome} indice={indice} />
+          ))}
         </div>
 
         {/* Votação */}
@@ -100,7 +100,7 @@ export default function PautaCard({
             standBy={pauta.standBy}
             atasDisponiveis={atasDisponiveis}
           />
-          <AnexoPautaButton pautaId={pauta.id} temAnexo={Boolean(pauta.anexoUrl)} compact />
+          <AnexoPautaButton pautaId={pauta.id} temAnexo={pauta.anexos.length > 0} compact />
         </div>
       )}
     </li>

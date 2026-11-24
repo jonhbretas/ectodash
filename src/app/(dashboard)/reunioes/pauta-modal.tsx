@@ -66,7 +66,7 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
   const [horarioSolicitado, setHorarioSolicitado] = useState("19:00");
   const [prioridade, setPrioridade] = useState<PautaPrioridade>("media");
   const [tipo, setTipo] = useState<PautaTipo>("informativa");
-  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivos, setArquivos] = useState<File[]>([]);
   const [erroEtapa, setErroEtapa] = useState<string | null>(null);
 
   const [reunioesCarregadas, setReunioesCarregadas] = useState<ReuniaoDisponivel[] | null>(null);
@@ -82,11 +82,11 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
   const tituloEtapaRef = useRef<HTMLHeadingElement>(null);
   const etapaAnteriorRef = useRef(1);
   const tratadoRef = useRef<number | null>(null);
-  const arquivoRef = useRef<File | null>(null);
+  const arquivoRef = useRef<File[]>([]);
 
   useEffect(() => {
-    arquivoRef.current = arquivo;
-  }, [arquivo]);
+    arquivoRef.current = arquivos;
+  }, [arquivos]);
 
   useEffect(() => {
     if (!open) return;
@@ -130,7 +130,7 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
     setHorarioSolicitado("19:00");
     setPrioridade("media");
     setTipo("informativa");
-    setArquivo(null);
+    setArquivos([]);
     setErroEtapa(null);
     setSimilares([]);
     setErroDispensado(true);
@@ -155,9 +155,9 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
     tratadoRef.current = state.pautaId;
     const pautaId = state.pautaId;
     const mensagem = state.message;
-    const arq = arquivoRef.current;
+    const arqs = arquivoRef.current;
 
-    if (!arq) {
+    if (!arqs.length) {
       fechar();
       mostrarToast(mensagem);
       return;
@@ -165,14 +165,17 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
 
     setEnviandoAnexo(true);
     setProgresso(0);
-    enviarAnexoPauta(pautaId, arq, setProgresso).then((r) => {
+    (async () => {
+      let falha = "";
+      for (let i = 0; i < arqs.length; i++) {
+        const r = await enviarAnexoPauta(pautaId, arqs[i], (p) => setProgresso(Math.round(((i + p / 100) / arqs.length) * 100)));
+        if (!r.ok) { falha = `${arqs[i].name}: ${r.message}`; break; }
+      }
       fechar();
       mostrarToast(
-        r.ok
-          ? mensagem
-          : `Pauta enviada, mas o anexo não foi salvo: ${r.message} Você pode anexar depois pelo cartão da pauta.`
+        falha ? `Pauta enviada, mas um anexo não foi salvo: ${falha}` : mensagem
       );
-    });
+    })();
   }, [state, fechar, mostrarToast]);
 
   function validarEtapaAtual(): string | null {
@@ -182,8 +185,11 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
       if (t.length > 80) return "O assunto pode ter no máximo 80 letras.";
       if (contexto.length > 3000) return "O contexto pode ter no máximo 3000 letras.";
     }
-    if (etapa === 5 && arquivo) {
-      return validarAnexo({ nome: arquivo.name, tamanho: arquivo.size });
+    if (etapa === 5) {
+      for (const arquivo of arquivos) {
+        const erro = validarAnexo({ nome: arquivo.name, tamanho: arquivo.size });
+        if (erro) return `${arquivo.name}: ${erro}`;
+      }
     }
     return null;
   }
@@ -332,7 +338,7 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
                   )}
                   {etapa === 3 && <EtapaPrioridade valor={prioridade} setValor={setPrioridade} />}
                   {etapa === 4 && <EtapaTipo valor={tipo} setValor={setTipo} />}
-                  {etapa === 5 && <EtapaAnexo arquivo={arquivo} setArquivo={(f) => { setArquivo(f); setErroEtapa(null); }} erro={erroEtapa} />}
+                  {etapa === 5 && <EtapaAnexo arquivos={arquivos} setArquivos={(f) => { setArquivos(f); setErroEtapa(null); }} erro={erroEtapa} />}
                   {etapa === 6 && (
                     <EtapaRevisao
                       titulo={titulo.trim()}
@@ -341,7 +347,7 @@ export default function PautaModal({ open, onOpenChange }: PautaModalProps) {
                       dataHorarioRotulo={dataHorarioRotulo}
                       prioridade={prioridade}
                       tipo={tipo}
-                      arquivo={arquivo}
+                      arquivos={arquivos}
                       similares={similares}
                       onEditar={irParaEtapa}
                     />

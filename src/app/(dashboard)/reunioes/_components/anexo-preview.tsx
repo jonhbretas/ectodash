@@ -12,12 +12,13 @@ type Props = {
   driveId: string | null;
   url: string;
   nome: string | null;
+  indice?: number;
 };
 
 const foco =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2195B9]";
 
-export default function AnexoPreview({ pautaId, driveId, url, nome }: Props) {
+export default function AnexoPreview({ pautaId, driveId, url, nome, indice = 0 }: Props) {
   const [aberto, setAberto] = useState(false);
   const [erroSrc, setErroSrc] = useState<string | null>(null);
   const [carregadaSrc, setCarregadaSrc] = useState<string | null>(null);
@@ -41,10 +42,10 @@ export default function AnexoPreview({ pautaId, driveId, url, nome }: Props) {
   }
 
   const id = encodeURIComponent(driveId);
-  const miniatura = `/api/pautas/${pautaId}/anexo/preview?v=${id}`;
+  const miniatura = `/api/pautas/${pautaId}/anexo/preview?file=${indice}&v=${id}`;
   const semMiniatura = erroSrc === miniatura;
   const carregada = carregadaSrc === miniatura;
-  const preview = `https://drive.google.com/file/d/${id}/preview`;
+  const preview = tipo === "pdf" ? miniatura : `https://drive.google.com/file/d/${id}/preview`;
   const rotuloAcao = tipo === "video" ? "Assistir" : "Visualizar";
 
   return (

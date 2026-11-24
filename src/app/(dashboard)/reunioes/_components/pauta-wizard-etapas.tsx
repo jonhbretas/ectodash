@@ -374,8 +374,8 @@ export function EtapaTipo(props: { valor: PautaTipo; setValor: (v: PautaTipo) =>
 // Etapa 5 — anexo opcional
 // ---------------------------------------------------------------------------
 export function EtapaAnexo(props: {
-  arquivo: File | null;
-  setArquivo: (f: File | null) => void;
+  arquivos: File[];
+  setArquivos: (f: File[]) => void;
   erro: string | null;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -384,8 +384,8 @@ export function EtapaAnexo(props: {
   function aoSoltar(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setArrastando(false);
-    const f = e.dataTransfer.files?.[0];
-    if (f) props.setArquivo(f);
+    const fs = Array.from(e.dataTransfer.files ?? []);
+    if (fs.length) props.setArquivos([...props.arquivos, ...fs]);
   }
 
   return (
@@ -408,11 +408,12 @@ export function EtapaAnexo(props: {
           ref={inputRef}
           id="pauta-anexo-input"
           type="file"
+          multiple
           accept={ANEXO_ACCEPT}
           className="sr-only"
           onChange={(e) => {
-            const f = e.target.files?.[0] ?? null;
-            if (f) props.setArquivo(f);
+            const fs = Array.from(e.target.files ?? []);
+            if (fs.length) props.setArquivos([...props.arquivos, ...fs]);
             e.target.value = "";
           }}
         />
@@ -421,31 +422,31 @@ export function EtapaAnexo(props: {
           onClick={() => inputRef.current?.click()}
           className="flex min-h-12 items-center gap-2 rounded-xl border-2 border-[#1d6f8d] bg-white px-5 text-base font-semibold text-[#1d6f8d] hover:bg-[#2195B9]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2195B9]"
         >
-          <Paperclip size={20} aria-hidden="true" /> Escolher arquivo
+          <Paperclip size={20} aria-hidden="true" /> Escolher arquivos
         </button>
         <p className="text-base text-zinc-700">
           Opcional. Documentos e imagens até 25 MB (PDF, Word, Excel, PowerPoint, imagem ou texto). Vídeos até 300 MB.
         </p>
       </div>
 
-      {props.arquivo && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-300 bg-white p-4">
+      {props.arquivos.map((arquivo, index) => (
+        <div key={`${arquivo.name}-${arquivo.size}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-300 bg-white p-4">
           <div className="flex min-w-0 items-center gap-3">
             <Paperclip size={22} aria-hidden="true" className="shrink-0 text-zinc-600" />
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-zinc-900">{props.arquivo.name}</p>
-              <p className="text-base text-zinc-600">{formatarTamanho(props.arquivo.size)}</p>
+              <p className="truncate text-base font-semibold text-zinc-900">{arquivo.name}</p>
+              <p className="text-base text-zinc-600">{formatarTamanho(arquivo.size)}</p>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => props.setArquivo(null)}
+            onClick={() => props.setArquivos(props.arquivos.filter((_, i) => i !== index))}
             className="min-h-12 rounded-xl border border-red-300 bg-white px-4 text-base font-medium text-red-800 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2195B9]"
           >
             Remover
           </button>
         </div>
-      )}
+      ))}
       <ErroCampo id="pauta-anexo-erro" mensagem={props.erro} />
     </div>
   );
@@ -480,7 +481,7 @@ export function EtapaRevisao(props: {
   dataHorarioRotulo: string | null;
   prioridade: PautaPrioridade;
   tipo: PautaTipo;
-  arquivo: File | null;
+  arquivos: File[];
   similares: PautaSimilar[];
   onEditar: (etapa: number) => void;
 }) {
@@ -544,7 +545,7 @@ export function EtapaRevisao(props: {
         <LinhaRevisao
           rotulo="Anexo"
           valor={
-            props.arquivo ? `${props.arquivo.name} (${formatarTamanho(props.arquivo.size)})` : "Nenhum anexo"
+            props.arquivos.length ? props.arquivos.map((f) => `${f.name} (${formatarTamanho(f.size)})`).join(", ") : "Nenhum anexo"
           }
           etapa={5}
           onEditar={props.onEditar}
