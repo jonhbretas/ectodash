@@ -26,6 +26,7 @@ import DipActions from "../../dips/dip-actions";
 import { ParticipantesPanel } from "../participantes-panel";
 import { AtaEditForm } from "../ata-edit-form";
 import PautaDiscutirButton from "../pauta-discutir-button";
+import AnexoPreview from "../_components/anexo-preview";
 
 type AtaDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -108,7 +109,7 @@ export default async function AtaDetailPage({ params }: AtaDetailPageProps) {
       supabase.from("dip_localidades").select("localidade, pais").order("localidade"),
       supabase
         .from("pautas")
-        .select("id, titulo, contexto, criado_por, profiles!pautas_criado_por_fkey(full_name, email)")
+        .select("id, titulo, contexto, criado_por, anexo_drive_id, anexo_url, anexo_nome, anexos, profiles!pautas_criado_por_fkey(full_name, email)")
         .eq("ata_discutida_id", id)
         .order("updated_at", { ascending: true }),
       supabase
@@ -122,7 +123,7 @@ export default async function AtaDetailPage({ params }: AtaDetailPageProps) {
         .order("data_reuniao", { ascending: false }),
       supabase
         .from("pautas")
-        .select("id, titulo, contexto, origem, status, criado_por, created_at, profiles!pautas_criado_por_fkey(full_name, email)")
+        .select("id, titulo, contexto, origem, status, criado_por, created_at, anexo_drive_id, anexo_url, anexo_nome, anexos, profiles!pautas_criado_por_fkey(full_name, email)")
         .or(`ata_id.eq.${id},reuniao_selecionada_id.eq.${id}`)
         .order("created_at", { ascending: true }),
     ]);
@@ -200,6 +201,9 @@ export default async function AtaDetailPage({ params }: AtaDetailPageProps) {
     id: row.id,
     titulo: row.titulo,
     contexto: row.contexto,
+    anexos: (row.anexos as { driveId: string; url: string; nome: string }[] | null)?.length
+      ? row.anexos as { driveId: string; url: string; nome: string }[]
+      : (row.anexo_drive_id && row.anexo_url ? [{ driveId: row.anexo_drive_id, url: row.anexo_url, nome: row.anexo_nome ?? "Anexo" }] : []),
     criadoPor: row.criado_por,
     ...pautaAutor(row),
   }));
@@ -226,6 +230,9 @@ export default async function AtaDetailPage({ params }: AtaDetailPageProps) {
     status: row.status,
     criadoPor: row.criado_por,
     createdAt: row.created_at,
+    anexos: (row.anexos as { driveId: string; url: string; nome: string }[] | null)?.length
+      ? row.anexos as { driveId: string; url: string; nome: string }[]
+      : (row.anexo_drive_id && row.anexo_url ? [{ driveId: row.anexo_drive_id, url: row.anexo_url, nome: row.anexo_nome ?? "Anexo" }] : []),
     ...pautaAutor(row),
   }));
 
@@ -458,6 +465,9 @@ export default async function AtaDetailPage({ params }: AtaDetailPageProps) {
                         <span className="text-sm text-zinc-500">
                           por {pauta.autor}
                         </span>
+                        {pauta.anexos.map((anexo, indice) => (
+                          <AnexoPreview key={anexo.driveId} pautaId={pauta.id} driveId={anexo.driveId} url={anexo.url} nome={anexo.nome} indice={indice} />
+                        ))}
                       </li>
                     ))}
                   </ul>
@@ -554,6 +564,9 @@ export default async function AtaDetailPage({ params }: AtaDetailPageProps) {
                       {pauta.contexto}
                     </p>
                   )}
+                  {pauta.anexos.map((anexo, indice) => (
+                    <AnexoPreview key={anexo.driveId} pautaId={pauta.id} driveId={anexo.driveId} url={anexo.url} nome={anexo.nome} indice={indice} />
+                  ))}
                 </li>
               ))}
             </ul>

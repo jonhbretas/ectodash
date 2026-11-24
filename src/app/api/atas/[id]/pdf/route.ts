@@ -28,15 +28,17 @@ export async function GET(_req: Request, { params }: RouteContext) {
   if (!user) return new Response("Não autenticado", { status: 401 });
   if (!Number.isFinite(id)) return new Response("Ata não encontrada", { status: 404 });
 
-  const [ataRes, dipsRes, demandasRes] = await Promise.all([
+  const [ataRes, dipsRes, demandasRes, pautasRes] = await Promise.all([
     sup.from("reunioes").select("titulo, data_reuniao, horario, duracao, formato, conducao, proxima_reuniao, saidas_antecipadas, decisoes, calendario, observacoes, resumo, participantes, pontos_principais, deliberacoes").eq("id", id).single(),
     sup.from("dips").select("localidade, pais, data_dip, participantes, observacoes").eq("ata_id", id).order("data_dip", {ascending:true}),
     sup.from("demandas").select("id, titulo, prazo, status, area").eq("origem_ata_id", id).order("prazo", {ascending:true}),
+    sup.from("pautas").select("titulo, anexo_drive_id, anexo_url, anexo_nome, anexos").eq("ata_discutida_id", id).order("updated_at", {ascending:true}),
   ]);
   if (ataRes.error || !ataRes.data) return new Response("Ata não encontrada", { status: 404 });
   const ata: any = ataRes.data;
   const dips: any[] = dipsRes.data ?? [];
   const demandas: any[] = demandasRes.data ?? [];
+  const pautas: any[] = pautasRes.data ?? [];
   // buscar responsáveis das demandas
   let demandaResponsaveis = new Map<number,string>();
   if (demandas.length) {
@@ -179,6 +181,22 @@ export async function GET(_req: Request, { params }: RouteContext) {
     h2("Resumo executivo");
     // limita a 4-6 linhas: pega primeiras 2 frases
     para(ata.resumo);
+  }
+
+  const anexosPautas = pautas.flatMap((pauta) => {
+    const anexos = Array.isArray(pauta.anexos) && pauta.anexos.length
+      ? pauta.anexos
+      : (pauta.anexo_drive_id && pauta.anexo_url ? [{ url: pauta.anexo_url, nome: pauta.anexo_nome ?? "Anexo" }] : []);
+    return anexos.map((anexo: { url?: string; nome?: string }) => ({ pauta: pauta.titulo, nome: anexo.nome ?? "Anexo", url: anexo.url }));
+  });
+  if(anexosPautas.length){
+    h2("Anexos das pautas discutidas");
+    for(const anexo of anexosPautas){
+      if(doc.y > doc.page.height - M - 30) doc.addPage();
+      doc.font("Helvetica").fontSize(9).fillColor(TEXT).text(`${anexo.pauta} · `, M, doc.y, { continued: true });
+      doc.fillColor("#1d6f8d").text(anexo.nome, { link: anexo.url, underline: true });
+      doc.moveDown(0.25);
+    }
   }
 
   // Seções por pauta — derivadas de pontos/deliberacoes agrupadas por tema
