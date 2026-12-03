@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { aiConfig, requestCompletion, wrapUserContent } from "@/lib/ai/ai-client";
-import { CAMPOS_CONSULTA, mapearAtaConsulta } from "../_lib/consulta-atas";
+import { CAMPOS_CONSULTA, mapearAtaConsulta, type AtaConsulta } from "../_lib/consulta-atas";
 
 const perguntaSchema = z.string().trim().min(3).max(500);
 const respostaSchema = z.object({ resposta: z.string().min(1).max(6000), atas: z.array(z.number().int().positive()).max(8) });
@@ -16,7 +16,7 @@ export async function consultarAtasComIA(input: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false as const, message: "Entre novamente para consultar as atas." };
 
-  const atas = [];
+  const atas: AtaConsulta[] = [];
   for (let inicio = 0; ; inicio += 500) {
     const { data, error } = await supabase.from("reunioes")
       .select(`id, data_reuniao, ${Object.keys(CAMPOS_CONSULTA).join(", ")}`)
@@ -34,7 +34,7 @@ export async function consultarAtasComIA(input: string) {
     const pontos = termos.reduce((n, termo) => n + (texto.includes(termo) ? 1 : 0), 0);
     return { ata, pontos };
   }).filter((item) => item.pontos > 0).sort((a, b) => b.pontos - a.pontos || b.ata.data_reuniao.localeCompare(a.ata.data_reuniao)).slice(0, 8);
-  const contexto = selecionadas.length ? selecionadas.map(({ ata }) => JSON.stringify({ id: ata.id, data: ata.data_reuniao, ...Object.fromEntries(Object.entries(ata).filter(([key]) => key !== "id" && key !== "data_reuniao").map(([key, value]) => [key, value?.slice(0, 1800)])) })).join("\n")
+  const contexto = selecionadas.length ? selecionadas.map(({ ata }) => JSON.stringify({ id: ata.id, data: ata.data_reuniao, ...Object.fromEntries(Object.entries(ata).filter(([key]) => key !== "id" && key !== "data_reuniao").map(([key, value]) => [key, typeof value === "string" ? value.slice(0, 1800) : value])) })).join("\n")
     : atas.slice(0, 8).map((ata) => JSON.stringify({ id: ata.id, data: ata.data_reuniao, titulo: ata.titulo, resumo: ata.resumo, participantes: ata.participantes, decisoes: ata.decisoes, deliberacoes: ata.deliberacoes })).join("\n");
   const idsValidos = new Set((selecionadas.length ? selecionadas.map(({ ata }) => ata.id) : atas.slice(0, 8).map((ata) => ata.id)));
 
