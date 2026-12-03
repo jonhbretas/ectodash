@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ListTodo, NotebookPen, PlusCircle, Sparkles } from "lucide-react";
+import { ListTodo, NotebookPen, PlusCircle, Search, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import PageContainer from "../page-container";
 import AtasTab from "./_components/atas-tab";
@@ -36,6 +36,7 @@ export default async function AtasPage({ searchParams }: Props) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/reunioes/nova" className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#2195B9] px-5 text-base font-semibold text-white hover:bg-[#1d6f8d]"><PlusCircle size={18} /> Registrar ata</Link>
+            <Link href="/reunioes/consulta-ia" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-[#2195B9] bg-white px-5 text-base font-medium text-[#28627B] hover:bg-sky-50"><Search size={18} /> Consultar atas com IA</Link>
             <Link href="/analisar" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 text-base font-medium text-zinc-900 hover:bg-zinc-50"><Sparkles size={18} /> Analisar por IA</Link>
             <Link href="/reunioes/pautas" className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 text-base font-medium text-zinc-900 hover:bg-zinc-50"><ListTodo size={18} /> Pedidos de pauta</Link>
           </div>
